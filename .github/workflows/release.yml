@@ -15,11 +15,11 @@ name: release
 #     release:
 #       needs: publish
 #       uses: KrisTHL181/release-notes/.github/workflows/release.yml@v1
-#       with:
-#         api-base: ${{ vars.LLM_API_BASE }}
-#         api-model: ${{ vars.LLM_MODEL }}
 #       secrets:
 #         LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+#
+# api-base and api-model default to DeepSeek's endpoint and model; pass them in
+# a with: block only to override that.
 #
 # The caller supplies .github/release-notes.json with name, kind, description,
 # and example. A notes failure never fails the job: the script always writes a
@@ -39,15 +39,15 @@ on:
         type: string
         default: dist
       api-base:
-        description: LLM_API_BASE; empty keeps the script's default.
+        description: LLM_API_BASE; defaults to DeepSeek's endpoint.
         required: false
         type: string
-        default: ""
+        default: https://api.deepseek.com/
       api-model:
-        description: LLM_MODEL; empty keeps the script's default.
+        description: LLM_MODEL; defaults to DeepSeek's model.
         required: false
         type: string
-        default: ""
+        default: deepseek-flash
     secrets:
       LLM_API_KEY:
         description: API key for the release-notes model.

@@ -24,12 +24,13 @@ The calling repository's tag-push workflow must:
    release:
      needs: publish
      uses: KrisTHL181/release-notes/.github/workflows/release.yml@v1
-     with:
-       api-base: ${{ vars.LLM_API_BASE }}
-       api-model: ${{ vars.LLM_MODEL }}
      secrets:
        LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
    ```
+
+   The model endpoint and name default to DeepSeek's
+   (`https://api.deepseek.com/` and `deepseek-flash`). Override them with the
+   `api-base` and `api-model` inputs only if you need a different provider.
 
 The caller checks out its own repository with full history; the workflow then
 checks out this tooling repository at `ref: v1` into `.release-notes`. The notes
@@ -100,9 +101,9 @@ that contains it, and GitHub only supports `secrets: inherit` across
 repositories in the same organization or enterprise, so `inherit` is not used
 here (these repositories belong to a personal account).
 
-`LLM_API_BASE` and `LLM_MODEL` are optional caller repository variables, passed
-as the `api-base` and `api-model` inputs; empty values fall back to the script's
-defaults.
+`LLM_API_BASE` and `LLM_MODEL` default to DeepSeek's endpoint and model
+(`https://api.deepseek.com/` and `deepseek-flash`) inside the workflow. A caller
+can override them with the `api-base` and `api-model` inputs.
 
 To keep one copy of the key instead of one per repository, either move the
 repositories into a GitHub organization and use an organization secret, or have
