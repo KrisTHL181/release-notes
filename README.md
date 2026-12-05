@@ -102,8 +102,9 @@ repositories in the same organization or enterprise, so `inherit` is not used
 here (these repositories belong to a personal account).
 
 `LLM_API_BASE` and `LLM_MODEL` default to DeepSeek's endpoint and model
-(`https://api.deepseek.com/` and `deepseek-flash`) inside the workflow. A caller
-can override them with the `api-base` and `api-model` inputs.
+(`https://api.deepseek.com/` and `deepseek-flash`), both in the workflow and in
+the script's own fallback. A caller can override them with the `api-base` and
+`api-model` inputs.
 
 To keep one copy of the key instead of one per repository, either move the
 repositories into a GitHub organization and use an organization secret, or have

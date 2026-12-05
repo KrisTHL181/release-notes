@@ -35,10 +35,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 #: Endpoint used when ``LLM_API_BASE`` is unset.
-DEFAULT_API_BASE = "https://api.openai.com/v1"
+DEFAULT_API_BASE = "https://api.deepseek.com/"
 
 #: Model used when ``LLM_MODEL`` is unset.
-DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_MODEL = "deepseek-flash"
 
 #: Product description read when ``--product`` names no file.
 DEFAULT_PRODUCT_FILE = ".github/release-notes.json"
