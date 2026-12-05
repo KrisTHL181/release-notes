@@ -27,7 +27,8 @@ The calling repository's tag-push workflow must:
      with:
        api-base: ${{ vars.LLM_API_BASE }}
        api-model: ${{ vars.LLM_MODEL }}
-     secrets: inherit
+     secrets:
+       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
    ```
 
 The caller checks out its own repository with full history; the workflow then
@@ -86,10 +87,25 @@ This repository must be public so other repositories can call its reusable
 workflow. The `v1` tag must exist; it is the ref both the callers and the
 workflow's own checkout use.
 
-## Environment
+## Secrets and variables
 
 The script reads `LLM_API_KEY`, `LLM_API_BASE`, and `LLM_MODEL` from the
-environment (the first is a secret, the other two come from repository
-variables in the workflow). `GH_TOKEN` is used only to read merged pull request
-descriptions. Without `LLM_API_KEY`, or with `--no-llm`, the script writes the
-grouped commit list instead of prose.
+environment. `GH_TOKEN` is used only to read merged pull request descriptions.
+Without `LLM_API_KEY`, or with `--no-llm`, the script writes the grouped commit
+list instead of prose.
+
+`LLM_API_KEY` stays a **repository secret in each caller** and is passed to this
+workflow by name. A called workflow cannot read the secrets of the repository
+that contains it, and GitHub only supports `secrets: inherit` across
+repositories in the same organization or enterprise, so `inherit` is not used
+here (these repositories belong to a personal account).
+
+`LLM_API_BASE` and `LLM_MODEL` are optional caller repository variables, passed
+as the `api-base` and `api-model` inputs; empty values fall back to the script's
+defaults.
+
+To keep one copy of the key instead of one per repository, either move the
+repositories into a GitHub organization and use an organization secret, or have
+this workflow fetch the key from an external secret manager authenticated with
+OIDC. A sync script that runs `gh secret set LLM_API_KEY -R ...` for every
+caller also works and keeps rotation to one command.

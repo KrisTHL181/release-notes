@@ -18,7 +18,8 @@ name: release
 #       with:
 #         api-base: ${{ vars.LLM_API_BASE }}
 #         api-model: ${{ vars.LLM_MODEL }}
-#       secrets: inherit
+#       secrets:
+#         LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
 #
 # The caller supplies .github/release-notes.json with name, kind, description,
 # and example. A notes failure never fails the job: the script always writes a
