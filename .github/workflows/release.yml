@@ -1,0 +1,117 @@
+name: release
+
+# Generate the release notes for a tag and create the GitHub Release from the
+# calling repository's history. Call it from a tag-push workflow:
+#
+#   jobs:
+#     publish:
+#       ...                     # build and publish to PyPI
+#       - uses: actions/upload-artifact@v4
+#         with:
+#           name: dist
+#           path: dist/*
+#           if-no-files-found: error
+#
+#     release:
+#       needs: publish
+#       uses: KrisTHL181/release-notes/.github/workflows/release.yml@v1
+#       with:
+#         api-base: ${{ vars.LLM_API_BASE }}
+#         api-model: ${{ vars.LLM_MODEL }}
+#       secrets: inherit
+#
+# The caller supplies .github/release-notes.json with name, kind, description,
+# and example. A notes failure never fails the job: the script always writes a
+# usable file and the release step creates it regardless.
+
+on:
+  workflow_call:
+    inputs:
+      product-file:
+        description: Path in the calling repository to the product JSON.
+        required: false
+        type: string
+        default: .github/release-notes.json
+      dist-artifact:
+        description: Name of the artifact holding the built distributions.
+        required: false
+        type: string
+        default: dist
+      api-base:
+        description: LLM_API_BASE; empty keeps the script's default.
+        required: false
+        type: string
+        default: ""
+      api-model:
+        description: LLM_MODEL; empty keeps the script's default.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      LLM_API_KEY:
+        description: API key for the release-notes model.
+        required: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the GitHub Release
+      pull-requests: read  # read merged PR descriptions for the notes
+    steps:
+      # The caller must be checked out first: a later checkout at the default
+      # path cleans the workspace and would remove the tooling directory.
+      - name: Check out the calling repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the notes range needs the tags and full history
+      - name: Check out the release-notes tooling
+        uses: actions/checkout@v7
+        with:
+          repository: KrisTHL181/release-notes
+          ref: v1           # keep in sync with the @v1 in the callers' uses
+          path: .release-notes
+      - name: Download the built distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.dist-artifact }}
+          path: dist
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Generate release notes
+        timeout-minutes: 5
+        continue-on-error: true   # the script always writes a usable file
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_BASE: ${{ inputs.api-base }}
+          LLM_MODEL: ${{ inputs.api-model }}
+          GH_TOKEN: ${{ github.token }}   # only to read merged PR descriptions
+          PRODUCT_FILE: ${{ inputs.product-file }}
+        run: |
+          rm -f release_notes.md
+          TAG="${GITHUB_REF#refs/tags/}"
+          python .release-notes/release_notes.py \
+            --tag "$TAG" \
+            --output release_notes.md \
+            --product "$PRODUCT_FILE"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          # The step above is best effort, but the release body must never be empty.
+          if [ ! -s release_notes.md ]; then
+            printf '> Release notes could not be generated for this tag.\n' > release_notes.md
+            {
+              echo "### Release notes"
+              echo
+              echo "The notes script produced no output, so this release carries a placeholder body."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # --verify-tag is a cheap self-check: on a mismatch this fails instead of
+          # letting gh create a release on the default branch's HEAD.
+          gh release create "$TAG" dist/*.tar.gz dist/*.whl \
+            --title "$TAG" \
+            --verify-tag \
+            --notes-file release_notes.md
